@@ -286,5 +286,17 @@
     $$('[data-proof]').forEach(b=>b.onclick=async()=>{const {data,error}=await client.storage.from('proof-screenshots').createSignedUrl(b.dataset.path,300);if(error)toast(error.message);else window.open(data.signedUrl,'_blank','noopener');});
     $('#campaignForm')?.addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,submit=form.querySelector('button[type="submit"]'),f=new FormData(form),file=f.get('media'),title=String(f.get('title')||'').trim(),description=String(f.get('description')||'').trim(),rate=Number(f.get('rate_per_view'));if(!title||!description){toast('Enter a campaign title and full instructions.');return;}if(!file||!file.size){toast('Choose the campaign media file before publishing.');return;}if(file.size>10*1024*1024){toast('Campaign media must be 10 MB or smaller.');return;}if(!['image/jpeg','image/png','image/webp','video/mp4'].includes(file.type)){toast('Use JPG, PNG, WEBP or MP4 campaign media.');return;}if(!Number.isFinite(rate)||rate<0){toast('Enter a valid rate per approved view.');return;}submit.disabled=true;submit.textContent='Publishing campaign…';let uploadedPath='';try{const ext=file.name.split('.').pop().toLowerCase();uploadedPath=currentUser.id+'/'+crypto.randomUUID()+'.'+ext;const {error:uploadError}=await client.storage.from('campaign-media').upload(uploadedPath,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;const starts=new Date(),expires=new Date(starts.getTime()+20*60*60*1000);const {error}=await client.from('campaigns').insert({title,description,rate_per_view:rate,starts_at:starts.toISOString(),expires_at:expires.toISOString(),media_path:uploadedPath,active:true,created_by:currentUser.id});if(error)throw error;toast('Campaign published successfully. It is live for 20 hours.');await renderDashboard();$('#adminArea [data-admin-tab="campaigns"]')?.click();}catch(err){if(uploadedPath)await client.storage.from('campaign-media').remove([uploadedPath]);toast('Campaign could not be published: '+(err.message||'Please try again.'));submit.disabled=false;submit.textContent='Create and publish 20-hour campaign';}});
   }
+  $('#feeStkPrompt')?.addEventListener('click',async()=>{
+    if(!client){toast('Payment is unavailable because the GMA backend is not configured.');$('#auth')?.scrollIntoView({behavior:'smooth'});return;}
+    if(!currentUser){$('#auth')?.scrollIntoView({behavior:'smooth'});toast('Please register or sign in first. Then tap Pay KSh 200 now to send your M-Pesa prompt.');return;}
+    try{
+      if(!profile) await refresh();
+      if(profile?.status==='active'){toast('Your GMA account is already active. No registration payment is needed.');return;}
+      await renderDashboard();
+      const paymentTab=$('[data-member-tab="payment"]');
+      if(paymentTab) paymentTab.click();
+      $('#dashboard')?.scrollIntoView({behavior:'smooth'});
+    }catch(err){toast('Could not open payment: '+(err.message||'Please try again.'));}
+  });
   if(client){client.auth.onAuthStateChange(()=>setTimeout(refresh,0));refresh().catch(console.error);} else {console.info('Supabase is not configured. Add config.js to enable authentication and dashboards.');}
 })();
