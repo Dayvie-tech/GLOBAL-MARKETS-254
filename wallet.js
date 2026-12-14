@@ -18,7 +18,8 @@
     if(we)throw we;if(te)throw te;if(xe)throw xe;
     const wallet=w||{available_balance:0,pending_balance:0,reserved_balance:0};
     const earnings=$('#member-panel-earnings');
-    if(earnings){
+    const memberSig=JSON.stringify({wallet,tx:(tx||[]).map(x=>x.id+':'+x.created_at),ws:(ws||[]).map(x=>x.id+':'+x.status+':'+x.payout_reference)});
+    if(earnings&&earnings.dataset.gmaWalletSig!==memberSig){earnings.dataset.gmaWalletSig=memberSig;
       const nav=$('[data-member-tab="earnings"]');if(nav)nav.innerHTML='<span>KSh</span>GMA Wallet';
       earnings.dataset.gmaWalletReady='1';
       earnings.innerHTML='<div class="member-module-heading"><p class="eyebrow">YOUR MONEY · GMA WALLET</p><h3>Wallet overview</h3><p class="muted">Your balances update from verified campaign and wallet transactions.</p></div>'+
@@ -26,7 +27,7 @@
         '<h4>Transaction history</h4><div class="data-list">'+((tx||[]).length?(tx||[]).map(t=>'<div class="data-item"><strong>'+esc(t.entry_type.replaceAll('_',' '))+' · '+money(t.amount)+'</strong><small>'+esc(t.description||'Wallet transaction')+' · '+new Date(t.created_at).toLocaleString('en-KE')+'</small></div>').join(''):'<p class="empty">No wallet transactions yet. Approved campaign earnings will appear here.</p>')+'</div>';
     }
     const withdrawals=$('#member-panel-withdrawals');
-    if(withdrawals){
+    if(withdrawals&&withdrawals.dataset.gmaWalletSig!==memberSig){withdrawals.dataset.gmaWalletSig=memberSig;
       withdrawals.dataset.gmaWalletReady='1';
       withdrawals.innerHTML='<div class="member-module-heading"><p class="eyebrow">PAYOUTS · M-PESA</p><h3>Request a withdrawal</h3><p class="muted">Minimum withdrawal KSh 2,000. Funds are reserved immediately and released if an administrator rejects the request.</p></div>'+
         '<div class="member-quick-grid"><div><strong>'+money(wallet.available_balance)+'</strong><span>Available to withdraw</span></div><div><strong>'+money(wallet.reserved_balance)+'</strong><span>Currently reserved</span></div></div>'+
@@ -46,7 +47,8 @@
     ]);
     if(we)throw we;if(te)throw te;if(ue)throw ue;if(xe)throw xe;
     const panel=$('#admin-panel-payouts');if(!panel)return;
-    panel.dataset.gmaWalletReady='1';
+    const adminSig=JSON.stringify({wallets:(wallets||[]).map(x=>x.user_id+':'+x.available_balance+':'+x.pending_balance+':'+x.reserved_balance),tx:(tx||[]).map(x=>x.id),withdrawals:(withdrawals||[]).map(x=>x.id+':'+x.status+':'+x.payout_reference)});
+    if(panel.dataset.gmaWalletSig===adminSig)return;panel.dataset.gmaWalletSig=adminSig;panel.dataset.gmaWalletReady='1';
     const names=new Map((users||[]).map(x=>[x.id,x.full_name||x.id]));
     const total=(field)=>(wallets||[]).reduce((n,w)=>n+Number(w[field]||0),0);
     panel.innerHTML='<div class="member-module-heading"><p class="eyebrow">SECURE FINANCIAL OPERATIONS</p><h3>GMA Wallet & withdrawals</h3><p class="muted">Review requests, inspect balances and reconcile confirmed M-Pesa payouts. All balance changes are recorded by database functions.</p></div>'+
@@ -78,6 +80,6 @@
   },true);
   const observer=new MutationObserver(()=>{if(!$('#dashboard')||$('#dashboard').classList.contains('hidden'))return;refresh();});
   window.addEventListener('DOMContentLoaded',()=>{const target=$('#dashboard');if(target)observer.observe(target,{childList:true,subtree:true});});
-  window.addEventListener('load',()=>setTimeout(()=>{const target=$('#dashboard');if(target&&!observer.takeRecords)observer.observe(target,{childList:true,subtree:true});refresh();},700));
+  window.addEventListener('load',()=>{const target=$('#dashboard');if(target)observer.observe(target,{childList:true,subtree:true});refresh();});
   window.addEventListener('gma:wallet-refresh',refresh);
 })();
