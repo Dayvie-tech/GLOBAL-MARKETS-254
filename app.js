@@ -239,6 +239,7 @@
       {id:'referrals',label:'Referral Management',icon:'↗',html:card('Referral reviews ('+refs.length+')',referralCards)},
       {id:'payouts',label:'Withdrawals & Payouts',icon:'₦',html:card('Withdrawal requests ('+withdrawals.length+')',withdrawalCards)},
       {id:'activity',label:'Activity & Audit History',icon:'◷',html:card('Latest administrative and platform events',list(audit,a=>item(a.action+' · '+a.entity_table,'Record '+(a.entity_id||'—')+' · '+(a.changed_fields||[]).join(', ')+' · '+new Date(a.created_at).toLocaleString(),a.action.toLowerCase()))+'<p class="muted">Showing the latest 100 recorded changes. Sensitive row contents are not stored in this audit view.</p>')},
+      {id:'daraja',label:'Daraja B2C',icon:'₭',html:card('Safaricom B2C connection','<p class="muted">Check whether GMA can authenticate with Safaricom Daraja production using the credentials stored securely in Supabase Edge Function secrets.</p><div class="data-list"><div class="data-item"><strong>Function</strong><small>daraja-b2c-credential-test</small><span class="status active">Deployed · Active</span></div><div class="data-item"><strong>Environment</strong><small>Safaricom production OAuth</small></div><div class="data-item"><strong>Payment safety</strong><small>This check only requests an OAuth token. It does not send money or initiate a B2C payment.</small></div></div><div class="row-actions"><button class="btn" type="button" id="darajaCredentialTest">Check production connection</button></div><p class="form-msg" id="darajaCredentialResult" role="status" aria-live="polite">Not tested from this dashboard yet.</p><p class="muted">Only authorised GMA administrators can run this check. Consumer keys, secrets and access tokens are never displayed here.</p>')},
       {id:'settings',label:'Admin Settings',icon:'⚙',html:card('Administrator account','<div class="data-list">'+item(profile.full_name,profile.email,'admin')+item('Access level','Authorised GMA administrator')+item('Security','Administrative actions are restricted by Supabase row-level security')+'</div><p class="muted">Role changes and security-sensitive settings are not editable from this public browser interface.</p>')}
     ];
     const pendingPaymentCount=payments.filter(p=>p.status==='pending').length;
@@ -246,6 +247,25 @@
     // Admin navigation is handled by the document-level delegate.
     const bindAnalytics=()=>{$('#analyticsRange')?.addEventListener('change',e=>{const section=$('[data-admin-module="analytics"]');const target=section?.querySelector('.dashboard-grid');if(target)target.innerHTML=card('Platform performance',analyticsPanel(e.target.value));bindAnalytics();});$('#analyticsExport')?.addEventListener('click',()=>{const days=analyticsRangeDays($('#analyticsRange')?.value||'30'),cutoff=days?Date.now()-days*86400000:0,records=[['Category','Date','Record','Status','Amount KSh']];const add=(kind,items,label,statusField,amountField)=>items.filter(x=>new Date(x.created_at).getTime()>=cutoff).forEach(x=>records.push([kind,new Date(x.created_at).toISOString(),label(x),statusField?x[statusField]:'',amountField?Number(x[amountField]||0):'']));add('Member',users,x=>x.full_name,'status');add('Campaign',campaigns,x=>x.title,'active');add('Payment',payments,x=>x.payment_reference,'status','amount');add('Submission',subs,x=>x.campaign_id,'status','approved_views');add('Withdrawal',withdrawals,x=>x.method+' · '+x.destination,'status','amount');add('Referral',refs,x=>x.referred_user_id,'eligible','bonus');const csv=records.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='gma-analytics-report.csv';a.click();URL.revokeObjectURL(url);});};
     bindAnalytics();
+    $('#darajaCredentialTest')?.addEventListener('click',async()=>{
+      const button=$('#darajaCredentialTest'),result=$('#darajaCredentialResult');
+      if(!client){result.textContent='GMA Supabase connection is not configured.';return;}
+      button.disabled=true;button.textContent='Checking Safaricom…';result.textContent='Contacting the production OAuth endpoint securely…';result.style.color='';
+      try{
+        const {data,error}=await client.functions.invoke('daraja-b2c-credential-test',{body:{}});
+        if(error)throw new Error(data?.message||error.message||'The function request failed.');
+        if(data?.authenticated===true){
+          result.textContent='Connected: Safaricom accepted the production credentials. No payment was initiated.';
+          result.style.color='var(--gold2)';
+        }else{
+          result.textContent=data?.message||'The function responded, but authentication was not confirmed.';
+          result.style.color='var(--red)';
+        }
+      }catch(err){
+        result.textContent='Connection check failed: '+(err.message||'Please try again.');
+        result.style.color='var(--red)';
+      }finally{button.disabled=false;button.textContent='Check production connection';}
+    });
     const campaignDialog=$('#campaignEditDialog');
     const toLocalDateTime=value=>{const d=new Date(value);if(Number.isNaN(d.getTime()))return '';d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16);};
     $$('[data-campaign-edit]').forEach(b=>b.onclick=()=>{const c=campaigns.find(x=>x.id===b.dataset.campaignEdit);if(!c)return;const form=$('#campaignEditForm');form.elements.id.value=c.id;form.elements.title.value=c.title||'';form.elements.description.value=c.description||'';form.elements.rate_per_view.value=c.rate_per_view;form.elements.starts_at.value=toLocalDateTime(c.starts_at);form.elements.expires_at.value=toLocalDateTime(c.expires_at);campaignDialog?.showModal();});
