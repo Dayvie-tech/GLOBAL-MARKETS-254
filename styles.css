@@ -657,3 +657,14 @@ body.gma-authenticated .admin-nav-item:focus-visible{
   outline:2px solid #ff9bd0!important;
   outline-offset:2px;
 }
+
+
+/* Keep the drawer above the dimming backdrop (avoid parent stacking context). */
+body.gma-authenticated .dashboard-section{z-index:auto!important}
+body.gma-authenticated.gma-drawer-open:after{z-index:40!important}
+body.gma-authenticated .member-nav,
+body.gma-authenticated .admin-nav{z-index:60!important;filter:none!important;opacity:1!important}
+body.gma-authenticated .member-nav *,
+body.gma-authenticated .admin-nav *{filter:none!important;opacity:1!important}
+body.gma-authenticated .topbar{position:sticky;z-index:61!important}
+body.gma-authenticated .menu-toggle{z-index:62!important}
