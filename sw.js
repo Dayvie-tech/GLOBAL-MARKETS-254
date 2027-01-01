@@ -1,4 +1,4 @@
-const CACHE_NAME="gma-shell-v18";
+const CACHE_NAME="gma-shell-v19";
 const APP_SHELL=[
   "./",
   "./index.html",
@@ -10,7 +10,7 @@ const APP_SHELL=[
   "./privacy.html",
   "./terms.html",
   "./styles.css?v=20261108-auth-install",
-  "./app.js?v=20270101-referral-auto-payout-v2",
+  "./app.js?v=20270101-workspace-switch-fix",
   "./wallet.js?v=20270101-referral-auto-payout-v2",
   "./config.js",
   "./manifest.webmanifest",
