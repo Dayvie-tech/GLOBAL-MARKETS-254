@@ -31,7 +31,7 @@
       withdrawals.dataset.gmaWalletReady='1';
       withdrawals.innerHTML='<div class="member-module-heading"><p class="eyebrow">PAYOUTS · M-PESA</p><h3>Request a withdrawal</h3><p class="muted">Minimum withdrawal KSh 200. Funds are reserved immediately and released if an administrator rejects the request.</p></div>'+
         '<div class="member-quick-grid"><div><strong>'+money(wallet.available_balance)+'</strong><span>Available to withdraw</span></div><div><strong>'+money(wallet.reserved_balance)+'</strong><span>Currently reserved</span></div></div>'+
-        '<form id="gmaWalletWithdrawForm"><label>Amount (KSh)<input name="amount" type="number" min="200" step="1" max="'+Math.floor(Number(wallet.available_balance||0))+'" required placeholder="Minimum 2000"></label><label>M-Pesa phone number<input name="phone" type="tel" inputmode="tel" maxlength="16" required placeholder="0712345678 or 254712345678"></label><button class="btn" type="submit" '+(Number(wallet.available_balance||0)<200?'disabled':'')+'>Request M-Pesa withdrawal</button><p class="form-msg" id="gmaWalletWithdrawMsg" role="status"></p></form>'+
+        '<form id="gmaWalletWithdrawForm"><label>Amount (KSh)<input name="amount" type="number" min="200" step="1" max="'+Math.floor(Number(wallet.available_balance||0))+'" required placeholder="Minimum 200"></label><label>M-Pesa phone number<input name="phone" type="tel" inputmode="tel" maxlength="16" required placeholder="0712345678 or 254712345678"></label><button class="btn" type="submit" '+(Number(wallet.available_balance||0)<200?'disabled':'')+'>Request M-Pesa withdrawal</button><p class="form-msg" id="gmaWalletWithdrawMsg" role="status"></p></form>'+
         '<h4>Withdrawal history</h4><div class="data-list">'+((ws||[]).length?(ws||[]).map(x=>'<div class="data-item"><strong>'+money(x.amount)+' · '+esc(x.status)+'</strong><small>M-Pesa · '+esc(x.destination)+' · '+new Date(x.created_at).toLocaleString('en-KE')+(x.payout_reference?' · Receipt '+esc(x.payout_reference):'')+'</small></div>').join(''):'<p class="empty">No withdrawal requests yet.</p>')+'</div>';
     }
   }
@@ -63,7 +63,7 @@
     e.preventDefault();e.stopImmediatePropagation();
     const form=e.target,button=form.querySelector('button[type="submit"]'),msg=$('#gmaWalletWithdrawMsg');
     const fd=new FormData(form),amount=Number(fd.get('amount')),phone=String(fd.get('phone')||'').trim();
-    if(!Number.isFinite(amount)||amount<200){msg.textContent='Minimum withdrawal is KSh 2,000.';return;}
+    if(!Number.isFinite(amount)||amount<200){msg.textContent='Minimum withdrawal is KSh 200.';return;}
     button.disabled=true;msg.textContent='Submitting secure withdrawal request…';
     try{const {data,error}=await db.rpc('gma_request_wallet_withdrawal',{p_amount:amount,p_phone:phone});if(error)throw error;msg.textContent='Request submitted. Funds are reserved. Reference: '+data;form.reset();await refresh();}
     catch(err){msg.textContent=err.message||'Withdrawal request failed.';button.disabled=false;}
