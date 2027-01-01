@@ -668,3 +668,48 @@ body.gma-authenticated .member-nav *,
 body.gma-authenticated .admin-nav *{filter:none!important;opacity:1!important}
 body.gma-authenticated .topbar{position:sticky;z-index:61!important}
 body.gma-authenticated .menu-toggle{z-index:62!important}
+
+
+/* Final drawer fix: dim the page without applying any blur filter. */
+body.gma-authenticated.gma-drawer-open:after{
+  content:""!important;
+  position:fixed!important;
+  inset:0!important;
+  z-index:1000!important;
+  background:rgba(3,7,19,.62)!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  filter:none!important;
+  pointer-events:auto!important;
+}
+body.gma-authenticated .member-nav,
+body.gma-authenticated .admin-nav{
+  position:fixed!important;
+  z-index:2147483000!important;
+  isolation:isolate!important;
+  opacity:1!important;
+  filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  background:#111d3b!important;
+  color:#fff!important;
+  box-shadow:14px 0 40px rgba(0,0,0,.5)!important;
+}
+body.gma-authenticated .member-nav *,
+body.gma-authenticated .admin-nav *{
+  opacity:1!important;
+  filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+body.gma-authenticated .member-nav-item,
+body.gma-authenticated .admin-nav-item{
+  color:#fff!important;
+  font-weight:700!important;
+  background:#17264a!important;
+  border-color:rgba(185,202,255,.16)!important;
+}
+body.gma-authenticated .member-nav-item span,
+body.gma-authenticated .admin-nav-item span{color:#ff9bd0!important}
+body.gma-authenticated .topbar{z-index:2147483001!important}
+body.gma-authenticated .menu-toggle{z-index:2147483002!important}
