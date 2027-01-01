@@ -38,7 +38,7 @@
       withdrawals.innerHTML='<div class="member-module-heading"><p class="eyebrow">PAYOUTS · M-PESA</p><h3>Separate wallet withdrawals</h3><p class="muted">Choose which wallet to withdraw from. Each wallet has its own minimum, balance and withdrawal history.</p></div>'+
         walletCard('campaign','Campaign',wallet.campaign_available_balance,wallet.campaign_reserved_balance,campaignMinimum)+
         walletCard('referral','Referral',wallet.referral_available_balance,wallet.referral_reserved_balance,referralMinimum)+
-        '<h4>Withdrawal history</h4><div class="data-list">'+((ws||[]).length?ws.map(x=>'<div class="data-item"><strong>'+money(x.amount)+' · '+esc(x.wallet_type||'campaign')+' wallet · '+esc(x.status)+'</strong><small>M-Pesa · '+esc(x.destination)+' · '+new Date(x.created_at).toLocaleString('en-KE')+(x.payout_reference?' · Receipt '+esc(x.payout_reference):'')+'</small></div>').join(''):'<p class="empty">No withdrawal requests yet.</p>')+'</div>';
+        '<h4>Withdrawal history</h4><div class="data-list">'+((ws||[]).length?ws.map(x=>'<div class="data-item"><strong>'+money(x.amount)+' · '+esc(x.wallet_type||'campaign')+' wallet · '+esc(x.status)+'</strong><small>M-Pesa · '+esc(x.destination)+' · '+new Date(x.created_at).toLocaleString('en-KE')+(x.payout_reference?' · Receipt '+esc(x.payout_reference):'')+'</small>'+(x.wallet_type==='referral'&&['pending','approved'].includes(x.status)&&!['submitting','submitted','paid'].includes(x.payout_result||'')?'<button class="btn small" type="button" data-gma-referral-retry="'+x.id+'">Retry direct Sandbox payout</button>':'')+'</div>').join(''):'<p class="empty">No withdrawal requests yet.</p>')+'</div>';
     }
   }
   async function adminWallet(){
@@ -97,6 +97,18 @@
     }catch(err){msg.textContent=err.message||'Withdrawal request failed.';button.disabled=false;}
   },true);
   document.addEventListener('click',async e=>{
+    const retry=e.target.closest('[data-gma-referral-retry]');
+    if(retry){
+      e.preventDefault();e.stopImmediatePropagation();retry.disabled=true;retry.textContent='Submitting…';
+      try{
+        const {data,error}=await db.functions.invoke('daraja-b2c-payout',{body:{withdrawal_id:retry.dataset.gmaReferralRetry}});
+        if(error)throw error;
+        if(data?.ok)alert('Referral payout submitted to Safaricom Sandbox. Waiting for callback.');
+        else alert('Sandbox payout was not submitted: '+(data?.provider_message||data?.error||'Check the Sandbox configuration.'));
+        await refresh();
+      }catch(err){alert('Could not retry referral payout: '+(err.message||'Please try again.'));retry.disabled=false;retry.textContent='Retry direct Sandbox payout';}
+      return;
+    }
     const b=e.target.closest('[data-gma-wallet-decision]');if(!b)return;
     e.preventDefault();e.stopImmediatePropagation();
     const decision=b.dataset.gmaWalletDecision;let receipt=null;
