@@ -1,4 +1,4 @@
-const CACHE_NAME="gma-shell-v11";
+const CACHE_NAME="gma-shell-v12";
 const APP_SHELL=[
   "./",
   "./index.html",
@@ -10,8 +10,8 @@ const APP_SHELL=[
   "./privacy.html",
   "./terms.html",
   "./styles.css?v=20261108-auth-install",
-  "./app.js?v=20261215-daraja-admin",
-  "./wallet.js?v=20261214-wallet",
+  "./app.js?v=20270101-wallet-campaign-fix",
+  "./wallet.js?v=20270101-wallet-campaign-fix",
   "./config.js",
   "./manifest.webmanifest",
   "./icons/gma-icon.svg"
