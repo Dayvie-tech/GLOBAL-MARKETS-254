@@ -713,3 +713,14 @@ body.gma-authenticated .member-nav-item span,
 body.gma-authenticated .admin-nav-item span{color:#ff9bd0!important}
 body.gma-authenticated .topbar{z-index:2147483001!important}
 body.gma-authenticated .menu-toggle{z-index:2147483002!important}
+
+
+/* Member portal: always show the two wallet balances as separate visible cards. */
+.gma-member-wallet-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0 22px}
+.gma-member-wallet-card{display:flex;flex-direction:column;gap:7px;min-width:0;padding:18px;border-radius:16px;border:1px solid rgba(157,180,255,.28);background:linear-gradient(145deg,#192e58,#17213d);box-shadow:0 10px 24px rgba(3,8,25,.2)}
+.gma-member-wallet-card p{margin:0;color:#ff9bd0;font-size:11px;font-weight:800;letter-spacing:1px}
+.gma-member-wallet-card strong{font-size:clamp(18px,4vw,25px);color:#fff;overflow-wrap:anywhere}
+.gma-member-wallet-card span{font-size:12px;color:#d4def8}
+.gma-member-wallet-card small{font-size:11px;color:#aebde4}
+.gma-referral-wallet{background:linear-gradient(145deg,#34234f,#20213f);border-color:rgba(237,145,203,.3)}
+@media(max-width:520px){.gma-member-wallet-grid{grid-template-columns:1fr!important;gap:10px}.gma-member-wallet-card{padding:15px}}
