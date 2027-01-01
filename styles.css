@@ -568,3 +568,6 @@ body.gma-authenticated .menu-toggle{position:relative;z-index:46}
 @media(prefers-reduced-motion:reduce){
   body.gma-authenticated .member-nav,body.gma-authenticated .admin-nav{transition:none}
 }
+
+/* Ensure the authenticated drawer trigger overrides the legacy mobile-nav rule. */
+body.gma-authenticated .topbar .menu-toggle{display:flex!important}
