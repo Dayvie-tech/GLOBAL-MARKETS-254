@@ -264,7 +264,7 @@
       }catch(err){
         result.textContent='Connection check failed: '+(err.message||'Please try again.');
         result.style.color='var(--red)';
-      }finally{button.disabled=false;button.textContent='Check production connection';}
+      }finally{button.disabled=false;button.textContent='Check Sandbox connection';}
     });
     const campaignDialog=$('#campaignEditDialog');
     const toLocalDateTime=value=>{const d=new Date(value);if(Number.isNaN(d.getTime()))return '';d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16);};
