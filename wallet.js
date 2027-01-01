@@ -80,8 +80,21 @@
     const button=form.querySelector('button[type="submit"]'),msg=form.querySelector('[data-wallet-message]');
     const fd=new FormData(form),amount=Number(fd.get('amount')),phone=String(fd.get('phone')||'').trim(),walletType=form.dataset.walletType;
     button.disabled=true;msg.textContent='Submitting secure withdrawal request…';
-    try{const {data,error}=await db.rpc('gma_request_wallet_withdrawal',{p_amount:amount,p_phone:phone,p_wallet_type:walletType});if(error)throw error;msg.textContent='Request submitted from '+walletType+' wallet. Funds reserved. Reference: '+data;form.reset();await refresh();}
-    catch(err){msg.textContent=err.message||'Withdrawal request failed.';button.disabled=false;}
+    try{
+      const {data,error}=await db.rpc('gma_request_wallet_withdrawal',{p_amount:amount,p_phone:phone,p_wallet_type:walletType});
+      if(error)throw error;
+      form.reset();
+      if(walletType==='referral'){
+        msg.textContent='Referral withdrawal saved. Initiating direct Safaricom Sandbox payout…';
+        const {data:payout,error:payoutError}=await db.functions.invoke('daraja-b2c-payout',{body:{withdrawal_id:data}});
+        if(payoutError)throw payoutError;
+        if(payout?.ok)msg.textContent='Referral payout submitted directly to Safaricom Sandbox. Waiting for the payment callback. Reference: '+data;
+        else msg.textContent='Referral request saved, but automatic Sandbox submission needs attention: '+(payout?.provider_message||payout?.error||'Check the Daraja Sandbox credentials and function logs.')+' Reference: '+data;
+      }else{
+        msg.textContent='Campaign withdrawal request submitted for administrator review. Funds reserved. Reference: '+data;
+      }
+      await refresh();
+    }catch(err){msg.textContent=err.message||'Withdrawal request failed.';button.disabled=false;}
   },true);
   document.addEventListener('click',async e=>{
     const b=e.target.closest('[data-gma-wallet-decision]');if(!b)return;
