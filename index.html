@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20270101-wallet-input-fix">
+<link rel="stylesheet" href="styles.css?v=20270102-blue-pink-shell">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -70,7 +70,7 @@
 document.getElementById('year').textContent=new Date().getFullYear();
 document.getElementById('footerRegister').addEventListener('click',()=>document.getElementById('heroRegister').click());
 const menuToggle=document.getElementById('menuToggle'),primaryNav=document.getElementById('primaryNav');
-menuToggle.addEventListener('click',()=>{const open=menuToggle.getAttribute('aria-expanded')!=='true';menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label',open?'Close navigation':'Open navigation');primaryNav.classList.toggle('is-open',open);});
+menuToggle.addEventListener('click',()=>{const open=menuToggle.getAttribute('aria-expanded')!=='true';menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label',open?'Close navigation':'Open navigation');if(document.body.classList.contains('gma-authenticated')){document.body.classList.toggle('gma-drawer-open',open);}else{primaryNav.classList.toggle('is-open',open);}});
 primaryNav.querySelectorAll('a,button').forEach(link=>link.addEventListener('click',()=>{menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label','Open navigation');primaryNav.classList.remove('is-open');}));
 </script>
 <script src="config.js"></script>
@@ -103,4 +103,49 @@ let gmaInstallPrompt=null;const gmaInstallButtons=[document.getElementById("inst
 </script>
 <script src="app.js?v=20270101-workspace-switch-fix"></script>
 <script src="wallet.js?v=20270101-referral-auto-payout-v2"></script>
+<script>
+/* Frontend-only account presentation and compact workspace drawer. */
+(function(){
+  const auth=document.getElementById('auth');
+  const register=document.getElementById('registerForm');
+  const login=document.getElementById('loginForm');
+  if(auth&&register&&login){
+    const switcher=document.createElement('div');
+    switcher.className='auth-mode-switch';
+    switcher.setAttribute('role','tablist');
+    switcher.setAttribute('aria-label','Account access');
+    switcher.innerHTML='<button type="button" class="active" role="tab" aria-selected="true" data-auth-mode="register">Create account</button><button type="button" role="tab" aria-selected="false" data-auth-mode="login">Log in</button>';
+    auth.querySelector('.auth-grid').before(switcher);
+    const choose=mode=>{
+      const isRegister=mode==='register';
+      register.classList.toggle('auth-form-active',isRegister);
+      login.classList.toggle('auth-form-active',!isRegister);
+      register.hidden=!isRegister; login.hidden=isRegister;
+      switcher.querySelectorAll('[data-auth-mode]').forEach(button=>{
+        const active=button.dataset.authMode===mode;
+        button.classList.toggle('active',active);
+        button.setAttribute('aria-selected',String(active));
+      });
+    };
+    choose('register');
+    switcher.addEventListener('click',event=>{
+      const button=event.target.closest('[data-auth-mode]');
+      if(button) choose(button.dataset.authMode);
+    });
+  }
+  document.addEventListener('click',event=>{
+    if(event.target.closest('.member-nav-item,.admin-nav-item')){
+      document.body.classList.remove('gma-drawer-open');
+      const toggle=document.getElementById('menuToggle');
+      if(toggle){toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open navigation');}
+    }
+    if(document.body.classList.contains('gma-drawer-open')&&event.target===document.body){
+      document.body.classList.remove('gma-drawer-open');
+      const toggle=document.getElementById('menuToggle');
+      if(toggle)toggle.setAttribute('aria-expanded','false');
+    }
+  });
+})();
+</script>
+
 </body></html>
