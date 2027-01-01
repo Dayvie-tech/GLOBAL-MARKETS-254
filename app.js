@@ -6,8 +6,15 @@
   const $ = (s, root=document) => root.querySelector(s);
   const $$ = (s, root=document) => [...root.querySelectorAll(s)];
   let currentUser = null, profile = null;
-  // Portal tabs are delegated at document level before any async rendering.
+  // Portal tabs and workspace switching are delegated once, so handlers survive dashboard re-renders.
   document.addEventListener('click', event => {
+    const workspaceToggle = event.target && typeof event.target.closest === 'function' ? event.target.closest('#toggleWorkspace') : null;
+    if (workspaceToggle) {
+      event.preventDefault();
+      const switcher = $('#workspaceSwitcher');
+      if (switcher && profile?.role === 'admin') setWorkspace(switcher.dataset.current === 'admin' ? 'member' : 'admin');
+      return;
+    }
     const el = event.target;
     const button = el && typeof el.closest === 'function' ? el.closest('[data-member-tab],[data-admin-tab]') : null;
     if (!button) return;
@@ -175,7 +182,7 @@
     $$('[data-notification-read]').forEach(btn=>btn.addEventListener('click',async()=>{btn.disabled=true;const {error}=await client.from('notifications').update({read_at:new Date().toISOString()}).eq('id',btn.dataset.notificationRead).eq('user_id',currentUser.id);if(error){btn.disabled=false;toast('Could not update notification: '+error.message);return;}await renderDashboard();}));
     $('#markAllNotifications')?.addEventListener('click',async()=>{const button=$('#markAllNotifications');button.disabled=true;const {error}=await client.from('notifications').update({read_at:new Date().toISOString()}).eq('user_id',currentUser.id).is('read_at',null);if(error){button.disabled=false;toast('Could not update notifications: '+error.message);return;}toast('All notifications marked as read.');await renderDashboard();});
     $$('.campaignDetails').forEach(btn=>btn.addEventListener('click',async()=>{const c=campaigns.find(x=>x.id===btn.dataset.id);if(!c)return;btn.disabled=true;btn.textContent='Preparing download…';try{if(!c.media_path)throw new Error('This campaign has no download file yet. Contact the administrator.');const {data:file,error:downloadError}=await client.storage.from('campaign-media').download(c.media_path);if(downloadError)throw downloadError;if(!file)throw new Error('Supabase returned an empty campaign file.');const {data:existing,error:lookupError}=await client.from('campaign_assignments').select('id').eq('campaign_id',c.id).eq('user_id',currentUser.id).maybeSingle();if(lookupError)throw lookupError;const downloadedAt=new Date().toISOString();let assignmentError;if(existing){const result=await client.from('campaign_assignments').update({downloaded_at:downloadedAt}).eq('campaign_id',c.id).eq('user_id',currentUser.id);assignmentError=result.error;}else{const result=await client.from('campaign_assignments').insert({campaign_id:c.id,user_id:currentUser.id,downloaded_at:downloadedAt});assignmentError=result.error;}if(assignmentError)throw assignmentError;const objectUrl=URL.createObjectURL(file);const link=document.createElement('a');link.href=objectUrl;link.download=(c.media_path.split('/').pop()||'campaign-media').replace(/[^a-zA-Z0-9._-]/g,'_');link.style.display='none';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);btn.textContent='Download started';toast('Campaign download started. Check your Downloads folder.');}catch(err){toast('Campaign download failed: '+(err.message||'Please try again.'));btn.textContent='View / download & accept';}finally{btn.disabled=false;}}));
-    if(profile.role==='admin'){await renderAdmin();$('#toggleWorkspace').onclick=()=>setWorkspace($('#workspaceSwitcher').dataset.current==='admin'?'member':'admin');$('[data-open-admin-campaigns]')?.addEventListener('click',()=>{setWorkspace('admin');$('#adminArea [data-admin-tab="campaigns"]')?.click();});}else $('#adminArea').classList.add('hidden');
+    if(profile.role==='admin'){await renderAdmin();$('[data-open-admin-campaigns]')?.addEventListener('click',()=>{setWorkspace('admin');$('#adminArea [data-admin-tab="campaigns"]')?.click();});}else $('#adminArea').classList.add('hidden');
   }
   function setWorkspace(which){
     const admin=which==='admin';
