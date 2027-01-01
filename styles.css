@@ -794,3 +794,17 @@ body.gma-authenticated .admin-nav-item.active{
 .gma-member-wallet-card{border-radius:20px!important;box-shadow:0 12px 28px rgba(5,12,32,.22)!important}
 .gma-member-wallet-card.gma-campaign-wallet{background:linear-gradient(145deg,#2b477c,#1d2c50)!important}
 .gma-member-wallet-card.gma-referral-wallet{background:linear-gradient(145deg,#594064,#2c294d)!important}
+
+
+/* Keep the member login form clean: hide the visible field captions above inputs. */
+body:not(.gma-authenticated) #loginForm > label {
+  color: transparent !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  gap: 0 !important;
+}
+body:not(.gma-authenticated) #loginForm > label input {
+  display: block;
+  font-size: 14px !important;
+  line-height: 1.4 !important;
+}
