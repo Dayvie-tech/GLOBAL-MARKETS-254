@@ -11,15 +11,17 @@
   const walletCard=(kind,label,available,reserved,minimum)=>'<section class="panel" style="padding:18px;margin:12px 0"><p class="eyebrow">'+label.toUpperCase()+' WALLET</p><div class="member-quick-grid"><div><strong>'+money(available)+'</strong><span>Available</span></div><div><strong>'+money(reserved)+'</strong><span>Reserved</span></div><div><strong>'+money(minimum)+'</strong><span>Minimum withdrawal</span></div></div><form class="gmaSplitWithdrawForm" data-wallet-type="'+kind+'"><label>Amount (KSh)<input name="amount" type="number" min="'+Number(minimum)+'" step="1" max="'+Math.floor(Number(available||0))+'" required placeholder="Minimum '+Number(minimum)+'"></label><label>M-Pesa phone number<input name="phone" type="tel" inputmode="tel" maxlength="16" required placeholder="0712345678 or 254712345678"></label><button class="btn" type="submit" '+(Number(available||0)<Number(minimum)?'disabled':'')+'>Withdraw from '+label+' Wallet</button><p class="form-msg" data-wallet-message role="status"></p></form></section>';
   async function memberWallet(){
     const u=await user();if(!u)return;
-    const [{data:w,error:we},{data:tx,error:te},{data:ws,error:xe}]=await Promise.all([
+    const [{data:w,error:we},{data:tx,error:te},{data:ws,error:xe},{data:settings,error:se}]=await Promise.all([
       db.from('wallet_accounts').select('*').eq('user_id',u.id).maybeSingle(),
       db.from('wallet_transactions').select('*').eq('user_id',u.id).order('created_at',{ascending:false}).limit(100),
-      db.from('withdrawals').select('*').eq('user_id',u.id).order('created_at',{ascending:false}).limit(50)
+      db.from('withdrawals').select('*').eq('user_id',u.id).order('created_at',{ascending:false}).limit(50),
+      db.from('gma_wallet_settings').select('campaign_minimum,referral_minimum').eq('id',1).maybeSingle()
     ]);
-    if(we)throw we;if(te)throw te;if(xe)throw xe;
-    const wallet=w||{campaign_available_balance:0,referral_available_balance:0,campaign_reserved_balance:0,referral_reserved_balance:0,campaign_min_withdrawal:200,referral_min_withdrawal:200};
+    if(we)throw we;if(te)throw te;if(xe)throw xe;if(se)throw se;
+    const wallet=w||{campaign_available_balance:0,referral_available_balance:0,campaign_reserved_balance:0,referral_reserved_balance:0};
+    const campaignMinimum=Number(settings?.campaign_minimum||200),referralMinimum=Number(settings?.referral_minimum||200);
     const earnings=$('[data-member-module="earnings"]');
-    const sig=JSON.stringify({wallet,tx:(tx||[]).map(x=>x.id+':'+x.created_at),ws:(ws||[]).map(x=>x.id+':'+x.status+':'+x.payout_reference)});
+    const sig=JSON.stringify({wallet,settings,tx:(tx||[]).map(x=>x.id+':'+x.created_at),ws:(ws||[]).map(x=>x.id+':'+x.status+':'+x.payout_reference)});
     if(earnings&&earnings.dataset.gmaWalletSig!==sig){
       earnings.dataset.gmaWalletSig=sig;earnings.dataset.gmaWalletReady='1';
       const nav=$('[data-member-tab="earnings"]');if(nav)nav.innerHTML='<span>KSh</span>GMA Wallet';
@@ -34,8 +36,8 @@
     if(withdrawals&&withdrawals.dataset.gmaWalletSig!==sig){
       withdrawals.dataset.gmaWalletSig=sig;withdrawals.dataset.gmaWalletReady='1';
       withdrawals.innerHTML='<div class="member-module-heading"><p class="eyebrow">PAYOUTS · M-PESA</p><h3>Separate wallet withdrawals</h3><p class="muted">Choose which wallet to withdraw from. Each wallet has its own minimum, balance and withdrawal history.</p></div>'+
-        walletCard('campaign','Campaign',wallet.campaign_available_balance,wallet.campaign_reserved_balance,wallet.campaign_min_withdrawal)+
-        walletCard('referral','Referral',wallet.referral_available_balance,wallet.referral_reserved_balance,wallet.referral_min_withdrawal)+
+        walletCard('campaign','Campaign',wallet.campaign_available_balance,wallet.campaign_reserved_balance,campaignMinimum)+
+        walletCard('referral','Referral',wallet.referral_available_balance,wallet.referral_reserved_balance,referralMinimum)+
         '<h4>Withdrawal history</h4><div class="data-list">'+((ws||[]).length?ws.map(x=>'<div class="data-item"><strong>'+money(x.amount)+' · '+esc(x.wallet_type||'campaign')+' wallet · '+esc(x.status)+'</strong><small>M-Pesa · '+esc(x.destination)+' · '+new Date(x.created_at).toLocaleString('en-KE')+(x.payout_reference?' · Receipt '+esc(x.payout_reference):'')+'</small></div>').join(''):'<p class="empty">No withdrawal requests yet.</p>')+'</div>';
     }
   }
@@ -43,26 +45,36 @@
     const u=await user();if(!u)return;
     const {data:profile,error:pe}=await db.from('profiles').select('role').eq('id',u.id).maybeSingle();
     if(pe||profile?.role!=='admin')return;
-    const [{data:wallets,error:we},{data:tx,error:te},{data:users,error:ue},{data:withdrawals,error:xe}]=await Promise.all([
+    const [{data:wallets,error:we},{data:tx,error:te},{data:users,error:ue},{data:withdrawals,error:xe},{data:settings,error:se}]=await Promise.all([
       db.from('wallet_accounts').select('*').order('updated_at',{ascending:false}),
       db.from('wallet_transactions').select('*').order('created_at',{ascending:false}).limit(200),
       db.from('profiles').select('id,full_name,role'),
-      db.from('withdrawals').select('*').in('status',['pending','approved']).order('created_at',{ascending:false})
+      db.from('withdrawals').select('*').in('status',['pending','approved']).order('created_at',{ascending:false}),
+      db.from('gma_wallet_settings').select('campaign_minimum,referral_minimum').eq('id',1).maybeSingle()
     ]);
-    if(we)throw we;if(te)throw te;if(ue)throw ue;if(xe)throw xe;
+    if(we)throw we;if(te)throw te;if(ue)throw ue;if(xe)throw xe;if(se)throw se;
     const panel=$('[data-admin-module="payouts"]');if(!panel)return;
-    const sig=JSON.stringify({wallets:(wallets||[]).map(x=>x.user_id+':'+x.campaign_available_balance+':'+x.referral_available_balance+':'+x.campaign_reserved_balance+':'+x.referral_reserved_balance),tx:(tx||[]).map(x=>x.id),withdrawals:(withdrawals||[]).map(x=>x.id+':'+x.status+':'+x.payout_reference)});
+    const sig=JSON.stringify({settings,wallets:(wallets||[]).map(x=>x.user_id+':'+x.campaign_available_balance+':'+x.referral_available_balance+':'+x.campaign_reserved_balance+':'+x.referral_reserved_balance),tx:(tx||[]).map(x=>x.id),withdrawals:(withdrawals||[]).map(x=>x.id+':'+x.status+':'+x.payout_reference)});
     if(panel.dataset.gmaWalletSig===sig)return;panel.dataset.gmaWalletSig=sig;panel.dataset.gmaWalletReady='1';
     const names=new Map((users||[]).map(x=>[x.id,x.full_name||x.id]));
     const sum=field=>(wallets||[]).reduce((n,w)=>n+Number(w[field]||0),0);
     panel.innerHTML='<div class="member-module-heading"><p class="eyebrow">SECURE FINANCIAL OPERATIONS</p><h3>Campaign & Referral Wallets</h3><p class="muted">Separate liabilities, independent withdrawal thresholds and wallet-specific payout records.</p></div>'+
       '<div class="admin-overview-grid"><div class="admin-metric"><span>Campaign available</span><strong>'+money(sum('campaign_available_balance'))+'</strong></div><div class="admin-metric"><span>Referral available</span><strong>'+money(sum('referral_available_balance'))+'</strong></div><div class="admin-metric"><span>Campaign reserved</span><strong>'+money(sum('campaign_reserved_balance'))+'</strong></div><div class="admin-metric"><span>Referral reserved</span><strong>'+money(sum('referral_reserved_balance'))+'</strong></div></div>'+
+      '<h4>Independent withdrawal minimums</h4><form id="gmaWalletMinimumForm" class="panel" style="padding:16px"><label>Campaign wallet minimum (KSh)<input name="campaign_minimum" type="number" min="1" step="0.01" required value="'+Number(settings?.campaign_minimum||200)+'"></label><label>Referral wallet minimum (KSh)<input name="referral_minimum" type="number" min="1" step="0.01" required value="'+Number(settings?.referral_minimum||200)+'"></label><button class="btn small" type="submit">Save independent minimums</button><p class="form-msg" id="gmaWalletMinimumMsg" role="status"></p></form>'+
       '<h4>Pending & approved withdrawals</h4><div class="data-list">'+((withdrawals||[]).length?withdrawals.map(w=>'<div class="data-item"><strong>'+money(w.amount)+' · '+esc(w.wallet_type||'campaign')+' wallet · '+esc(names.get(w.user_id)||w.user_id)+'</strong><small>'+esc(w.destination)+' · '+esc(w.status)+' · '+new Date(w.created_at).toLocaleString('en-KE')+'</small><div class="row-actions">'+(w.status==='pending'?'<button class="btn small" type="button" data-gma-wallet-decision="approved" data-id="'+w.id+'">Approve</button>':'')+'<button class="btn small ghost" type="button" data-gma-wallet-decision="rejected" data-id="'+w.id+'">Reject & release</button>'+(w.status==='approved'?'<button class="btn small" type="button" data-gma-wallet-decision="paid" data-id="'+w.id+'">Record confirmed payout</button>':'')+'</div></div>').join(''):'<p class="empty">No withdrawal requests awaiting action.</p>')+'</div>'+
       '<h4>Member wallet balances</h4><div class="data-list">'+((wallets||[]).map(w=>'<div class="data-item"><strong>'+esc(names.get(w.user_id)||w.user_id)+'</strong><small>Campaign: '+money(w.campaign_available_balance)+' available · '+money(w.campaign_reserved_balance)+' reserved | Referral: '+money(w.referral_available_balance)+' available · '+money(w.referral_reserved_balance)+' reserved</small></div>').join('')||'<p class="empty">No wallet accounts.</p>')+'</div>'+
       '<h4>Recent financial ledger</h4><div class="data-list">'+((tx||[]).map(t=>'<div class="data-item"><strong>'+esc(names.get(t.user_id)||t.user_id)+' · '+esc(t.wallet_type||'legacy')+' · '+esc(t.entry_type.replaceAll('_',' '))+' · '+money(t.amount)+'</strong><small>'+esc(t.description||'')+' · '+new Date(t.created_at).toLocaleString('en-KE')+'</small></div>').join('')||'<p class="empty">No ledger entries yet.</p>')+'</div>';
   }
   async function refresh(){if(busy)return;busy=true;try{await memberWallet();await adminWallet();}catch(e){console.warn('GMA split wallet UI:',e);}finally{busy=false;}}
   document.addEventListener('submit',async e=>{
+    if(e.target.id==='gmaWalletMinimumForm'){
+      e.preventDefault();e.stopImmediatePropagation();
+      const form=e.target,msg=$('#gmaWalletMinimumMsg'),button=form.querySelector('button[type="submit"]'),fd=new FormData(form);
+      button.disabled=true;msg.textContent='Saving wallet minimums…';
+      try{const {error}=await db.rpc('gma_admin_set_wallet_minimums',{p_campaign_minimum:Number(fd.get('campaign_minimum')),p_referral_minimum:Number(fd.get('referral_minimum'))});if(error)throw error;msg.textContent='Independent withdrawal minimums updated.';await refresh();}
+      catch(err){msg.textContent=err.message||'Could not update minimums.';button.disabled=false;}
+      return;
+    }
     const form=e.target.closest('.gmaSplitWithdrawForm');if(!form)return;
     e.preventDefault();e.stopImmediatePropagation();
     const button=form.querySelector('button[type="submit"]'),msg=form.querySelector('[data-wallet-message]');
